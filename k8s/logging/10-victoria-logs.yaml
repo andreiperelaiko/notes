@@ -1,0 +1,64 @@
+# Инфраструктура логов живёт отдельно от приложения — в своём namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: logging
+---
+# Victoria Logs (single-node): база для логов. StatefulSet — потому что хранит данные на диске,
+# как и PostgreSQL: стабильное имя victoria-logs-0 и свой PVC.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: victoria-logs
+  namespace: logging
+  labels: { app: victoria-logs }
+spec:
+  serviceName: victoria-logs
+  replicas: 1
+  selector:
+    matchLabels: { app: victoria-logs }
+  template:
+    metadata:
+      labels: { app: victoria-logs }
+    spec:
+      containers:
+        - name: victoria-logs
+          image: victoriametrics/victoria-logs:v1.53.0
+          args:
+            - -storageDataPath=/storage   # где хранить логи (том PVC)
+            - -retentionPeriod=7d         # сколько хранить
+            - -httpListenAddr=:9428       # HTTP API: приём логов, запросы LogsQL и веб-интерфейс /vmui/
+          ports:
+            - name: http
+              containerPort: 9428
+          volumeMounts:
+            - name: storage
+              mountPath: /storage
+          readinessProbe:
+            httpGet: { path: /health, port: 9428 }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
+  volumeClaimTemplates:
+    - metadata:
+        name: storage
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi
+---
+# ClusterIP Service: адрес victoria-logs.logging.svc:9428 — сюда Vector шлёт логи,
+# сюда же делаем kubectl port-forward, чтобы открыть vmui.
+apiVersion: v1
+kind: Service
+metadata:
+  name: victoria-logs
+  namespace: logging
+spec:
+  selector: { app: victoria-logs }
+  ports:
+    - name: http
+      port: 9428
+      targetPort: 9428

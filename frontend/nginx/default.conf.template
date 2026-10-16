@@ -1,5 +1,38 @@
+# Уровень записи по коду ответа: 2xx/3xx — info, 4xx — warning, 5xx — error.
+map $status $log_level {
+    ~^[23]  info;
+    ~^4     warning;
+    default error;
+}
+
+# Пробы Kubernetes (kube-probe) приходят каждые 5 с — в лог их не пишем.
+map $http_user_agent $loggable {
+    ~^kube-probe 0;
+    default      1;
+}
+
+# Access-лог в JSON (escape=json экранирует кавычки и спецсимволы в значениях).
+log_format json escape=json '{'
+    '"timestamp":"$time_iso8601",'
+    '"level":"$log_level",'
+    '"message":"$request_method $request_uri $status",'
+    '"service.name":"notes-frontend",'
+    '"logger":"nginx.access",'
+    '"method":"$request_method",'
+    '"path":"$uri",'
+    '"status":$status,'
+    '"duration_s":$request_time,'
+    '"bytes_sent":$body_bytes_sent,'
+    '"upstream":"$upstream_addr",'
+    '"upstream_status":"$upstream_status",'
+    '"client_ip":"$remote_addr",'
+    '"user_agent":"$http_user_agent"'
+'}';
+
 server {
     listen ${NGINX_PORT};
+
+    access_log /dev/stdout json if=$loggable;
 
     # Запросы к API — на бэкенд (адрес задаётся переменной окружения BACKEND_URL).
     location /api/ {

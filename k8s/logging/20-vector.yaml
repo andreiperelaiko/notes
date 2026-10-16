@@ -1,0 +1,143 @@
+# Vector — шиппер логов. DaemonSet: по одному поду на каждом узле кластера;
+# он читает файлы логов всех контейнеров узла и отправляет их в Victoria Logs.
+
+# --- Права (RBAC): Vector читает в API Kubernetes метаданные подов (имя, namespace, метки),
+#     чтобы подписать каждую запись лога. Только чтение: get/list/watch.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vector
+  namespace: logging
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: vector
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "namespaces", "nodes"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vector
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: vector
+subjects:
+  - kind: ServiceAccount
+    name: vector
+    namespace: logging
+---
+# --- Конфиг Vector: источник → преобразование → отправка.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vector-config
+  namespace: logging
+data:
+  vector.yaml: |
+    data_dir: /vector-data-dir   # здесь Vector помнит, до какой строки дочитал каждый файл
+
+    sources:
+      notes_pods:
+        type: kubernetes_logs                          # читает /var/log/pods и добавляет метаданные пода
+        extra_field_selector: "metadata.namespace=notes"  # только поды приложения
+
+    transforms:
+      normalize:
+        type: remap
+        inputs: [notes_pods]
+        source: |
+          raw = string!(.message)
+          parsed, err = parse_json(raw)
+          if err == null && is_object(parsed) {
+            # JSON-строка от нашего приложения: поля становятся полями записи
+            . = merge(., object!(parsed))
+          } else {
+            # Не-JSON (PostgreSQL, служебные сообщения nginx): текст остаётся в message,
+            # уровень определяем по ключевым словам
+            ."service.name" = "notes-" + string!(.kubernetes.container_name)   # единая схема имён: notes-frontend, notes-postgres…
+            .level = "info"
+            if match(raw, r'\b(ERROR|FATAL|PANIC)\b') || contains(raw, "[error]") || contains(raw, "[crit]") || contains(raw, "[emerg]") {
+              .level = "error"
+            } else if match(raw, r'\bWARNING\b') || contains(raw, "[warn]") {
+              .level = "warning"
+            }
+          }
+          # nginx пишет время в секундах — приводим к общему полю duration_ms, как у бэкенда
+          if exists(.duration_s) {
+            d = to_float(.duration_s) ?? 0.0
+            .duration_ms = round(d * 1000, precision: 1)
+            del(.duration_s)
+          }
+          # Метаданные Kubernetes — плоскими полями
+          ."k8s.namespace" = .kubernetes.pod_namespace
+          ."k8s.pod" = .kubernetes.pod_name
+          ."k8s.container" = .kubernetes.container_name
+          ."k8s.node" = .kubernetes.pod_node_name
+          del(.kubernetes)
+          del(.file)
+          del(.source_type)
+
+    sinks:
+      victoria_logs:
+        type: http
+        inputs: [normalize]
+        # JSON Lines API Victoria Logs: какие поля — время, сообщение и «поток» (stream)
+        uri: "http://victoria-logs.logging.svc.cluster.local:9428/insert/jsonline?_time_field=timestamp&_msg_field=message&_stream_fields=k8s.namespace,k8s.container,service.name"
+        encoding:
+          codec: json
+        framing:
+          method: newline_delimited
+        compression: gzip
+        healthcheck:
+          enabled: false
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: vector
+  namespace: logging
+  labels: { app: vector }
+spec:
+  selector:
+    matchLabels: { app: vector }
+  template:
+    metadata:
+      labels: { app: vector }
+    spec:
+      serviceAccountName: vector
+      containers:
+        - name: vector
+          image: timberio/vector:0.59.0-debian
+          env:
+            - name: VECTOR_SELF_NODE_NAME            # kubernetes_logs читает логи только своего узла
+              valueFrom:
+                fieldRef: { fieldPath: spec.nodeName }
+          volumeMounts:
+            - name: config
+              mountPath: /etc/vector/              # vector.yaml из ConfigMap
+              readOnly: true
+            - name: data
+              mountPath: /vector-data-dir
+            - name: var-log                         # /var/log/pods — файлы логов контейнеров
+              mountPath: /var/log
+              readOnly: true
+            - name: docker-containers               # при рантайме docker файлы в /var/log/pods —
+              mountPath: /var/lib/docker/containers # симлинки сюда
+              readOnly: true
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+      volumes:
+        - name: config
+          configMap: { name: vector-config }
+        - name: data
+          hostPath: { path: /var/lib/vector, type: DirectoryOrCreate }
+        - name: var-log
+          hostPath: { path: /var/log }
+        - name: docker-containers
+          hostPath: { path: /var/lib/docker/containers }

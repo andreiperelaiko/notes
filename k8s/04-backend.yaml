@@ -23,7 +23,7 @@ spec:
                 secretKeyRef: { name: notes-secret, key: DATABASE_URL }
       containers:
         - name: backend
-          image: notes-backend:1.0.0
+          image: notes-backend:1.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
@@ -31,6 +31,11 @@ spec:
             - name: PORT
               valueFrom:
                 configMapKeyRef: { name: notes-config, key: PORT }
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef: { name: notes-config, key: LOG_LEVEL }
+            - name: SERVICE_VERSION               # попадает в поле service.version каждой записи лога
+              value: "1.1.0"
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef: { name: notes-secret, key: DATABASE_URL }

@@ -1,10 +1,18 @@
+import logging
 import os
 import socket
+import time
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
+
+from logs import setup_logging
+
+setup_logging()
+log = logging.getLogger("notes")
 
 # Конфигурация — только из переменных окружения.
 DATABASE_URL = os.environ["DATABASE_URL"]
@@ -25,9 +33,28 @@ def db():
 
 
 @app.middleware("http")
-async def add_instance_header(request: Request, call_next):
-    response = await call_next(request)
+async def access_log(request: Request, call_next):
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        log.exception("unhandled error", extra={"fields": {"method": request.method, "path": request.url.path}})
+        response = JSONResponse({"detail": "Internal server error"}, status_code=500)
     response.headers["X-Instance"] = INSTANCE
+
+    status = response.status_code
+    level = logging.ERROR if status >= 500 else logging.WARNING if status >= 400 else logging.INFO
+    if request.url.path == "/api/health" and status < 400:
+        level = logging.DEBUG  # пробы Kubernetes приходят каждые 5 с — не засоряем ими логи
+    route = request.scope.get("route")
+    log.log(level, f"{request.method} {request.url.path} {status}", extra={"fields": {
+        "method": request.method,
+        "path": request.url.path,
+        "route": route.path if route else request.url.path,  # /api/notes/{note_id} вместо /api/notes/42
+        "status": status,
+        "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+        "client_ip": request.client.host if request.client else None,
+    }})
     return response
 
 
@@ -56,10 +83,12 @@ def get_note(note_id: int):
 @app.post("/api/notes", status_code=201)
 def create_note(body: NoteIn):
     with db() as conn:
-        return conn.execute(
+        note = conn.execute(
             "INSERT INTO notes (title, content) VALUES (%s, %s) RETURNING *",
             (body.title, body.content),
         ).fetchone()
+    log.info("note created", extra={"fields": {"note_id": note["id"]}})
+    return note
 
 
 @app.put("/api/notes/{note_id}")
@@ -71,6 +100,7 @@ def update_note(note_id: int, body: NoteIn):
         ).fetchone()
     if note is None:
         raise HTTPException(404, "Note not found")
+    log.info("note updated", extra={"fields": {"note_id": note_id}})
     return note
 
 
@@ -80,3 +110,4 @@ def delete_note(note_id: int):
         deleted = conn.execute("DELETE FROM notes WHERE id = %s", (note_id,)).rowcount
     if deleted == 0:
         raise HTTPException(404, "Note not found")
+    log.info("note deleted", extra={"fields": {"note_id": note_id}})

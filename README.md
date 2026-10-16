@@ -25,6 +25,16 @@ kubectl apply -f k8s/
 minikube service frontend -n notes --url
 ```
 
+## Логи: Victoria Logs + Vector
+
+Приложение пишет логи в JSON в stdout; DaemonSet Vector собирает их со всех подов и отправляет в Victoria Logs.
+Манифесты — [k8s/logging/](k8s/logging/), отчёт с запросами LogsQL — [k8s/logging/Отчёт.md](k8s/logging/Отчёт.md).
+
+```bash
+kubectl apply -f k8s/logging/
+kubectl port-forward -n logging svc/victoria-logs 9428:9428   # UI: http://localhost:9428/select/vmui/
+```
+
 ## Структура
 
 ```
