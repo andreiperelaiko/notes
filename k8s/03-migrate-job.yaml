@@ -16,7 +16,7 @@ spec:
           command: ["sh", "-c", "until pg_isready -h postgres -p 5432; do echo waiting for postgres; sleep 2; done"]
       containers:
         - name: migrate
-          image: notes-backend:1.1.0
+          image: notes-backend:1.2.0
           imagePullPolicy: IfNotPresent           # образ собран локально в minikube
           command: ["python", "migrate.py"]
           env:

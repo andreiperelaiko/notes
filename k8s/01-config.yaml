@@ -9,6 +9,7 @@ data:
   NGINX_PORT: "80"                   # порт nginx во фронтенде
   BACKEND_URL: "http://backend:8000" # имя Service бэкенда — DNS внутри кластера
   LOG_LEVEL: "INFO"                  # уровень логов бэкенда (DEBUG покажет и пробы /api/health)
+  METRICS_PORT: "9100"               # порт /metrics бэкенда (отдельный от API)
 ---
 # Секреты: учётка PostgreSQL и строка подключения для бэкенда.
 # Учебные значения; в реальном кластере секреты не хранят в git.

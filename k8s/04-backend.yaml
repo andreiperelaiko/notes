@@ -12,6 +12,10 @@ spec:
   template:
     metadata:
       labels: { app: backend }
+      annotations:                                # service discovery: VictoriaMetrics найдёт под по этим аннотациям
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9100"
+        prometheus.io/path: "/metrics"
     spec:
       initContainers:
         - name: wait-for-schema                   # ждём, пока Job migrate создаст таблицу
@@ -23,10 +27,13 @@ spec:
                 secretKeyRef: { name: notes-secret, key: DATABASE_URL }
       containers:
         - name: backend
-          image: notes-backend:1.1.0
+          image: notes-backend:1.2.0
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 8000
+            - name: http
+              containerPort: 8000
+            - name: metrics                         # /metrics — только внутри кластера, nginx его не проксирует
+              containerPort: 9100
           env:
             - name: PORT
               valueFrom:
@@ -35,7 +42,10 @@ spec:
               valueFrom:
                 configMapKeyRef: { name: notes-config, key: LOG_LEVEL }
             - name: SERVICE_VERSION               # попадает в поле service.version каждой записи лога
-              value: "1.1.0"
+              value: "1.2.0"
+            - name: METRICS_PORT
+              valueFrom:
+                configMapKeyRef: { name: notes-config, key: METRICS_PORT }
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef: { name: notes-secret, key: DATABASE_URL }

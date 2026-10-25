@@ -10,6 +10,8 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
 from logs import setup_logging
+from metrics import (NOTE_CONTENT_LENGTH, NOTES_CREATED, NOTES_DELETED, NOTES_NOT_FOUND,
+                     NOTES_UPDATED, setup_metrics)
 
 setup_logging()
 log = logging.getLogger("notes")
@@ -30,6 +32,14 @@ class NoteIn(BaseModel):
 def db():
     # Соединение на каждый запрос; при выходе из with — COMMIT (или ROLLBACK при ошибке) и закрытие.
     return psycopg.connect(DATABASE_URL, row_factory=dict_row)
+
+
+def count_notes() -> int:
+    with db() as conn:
+        return conn.execute("SELECT count(*) AS n FROM notes").fetchone()["n"]
+
+
+setup_metrics(app, count_notes)
 
 
 @app.middleware("http")
@@ -76,6 +86,7 @@ def get_note(note_id: int):
     with db() as conn:
         note = conn.execute("SELECT * FROM notes WHERE id = %s", (note_id,)).fetchone()
     if note is None:
+        NOTES_NOT_FOUND.labels(operation="get").inc()
         raise HTTPException(404, "Note not found")
     return note
 
@@ -87,6 +98,8 @@ def create_note(body: NoteIn):
             "INSERT INTO notes (title, content) VALUES (%s, %s) RETURNING *",
             (body.title, body.content),
         ).fetchone()
+    NOTES_CREATED.inc()
+    NOTE_CONTENT_LENGTH.labels(operation="create").observe(len(body.content))
     log.info("note created", extra={"fields": {"note_id": note["id"]}})
     return note
 
@@ -99,7 +112,10 @@ def update_note(note_id: int, body: NoteIn):
             (body.title, body.content, note_id),
         ).fetchone()
     if note is None:
+        NOTES_NOT_FOUND.labels(operation="update").inc()
         raise HTTPException(404, "Note not found")
+    NOTES_UPDATED.inc()
+    NOTE_CONTENT_LENGTH.labels(operation="update").observe(len(body.content))
     log.info("note updated", extra={"fields": {"note_id": note_id}})
     return note
 
@@ -109,5 +125,7 @@ def delete_note(note_id: int):
     with db() as conn:
         deleted = conn.execute("DELETE FROM notes WHERE id = %s", (note_id,)).rowcount
     if deleted == 0:
+        NOTES_NOT_FOUND.labels(operation="delete").inc()
         raise HTTPException(404, "Note not found")
+    NOTES_DELETED.inc()
     log.info("note deleted", extra={"fields": {"note_id": note_id}})

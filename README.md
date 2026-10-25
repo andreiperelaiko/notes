@@ -25,6 +25,19 @@ kubectl apply -f k8s/
 minikube service frontend -n notes --url
 ```
 
+## Метрики: VictoriaMetrics
+
+Бэкенд отдаёт метрики (рантайм, FastAPI, бизнес-метрики) на `:9100/metrics`, PostgreSQL — через сайдкар
+`postgres-exporter` на `:9187`. VictoriaMetrics находит поды по аннотациям `prometheus.io/*`.
+Values Helm-чарта — [k8s/monitoring/](k8s/monitoring/), отчёт — [k8s/monitoring/Отчёт.md](k8s/monitoring/Отчёт.md).
+
+```bash
+helm repo add vm https://victoriametrics.github.io/helm-charts/ && helm repo update
+helm install vm-single vm/victoria-metrics-single -n monitoring --create-namespace -f k8s/monitoring/vm-single-values.yaml
+kubectl port-forward svc/vm-single-victoria-metrics-single-server -n monitoring 8428:8428
+curl "http://localhost:8428/api/v1/query?query=up"
+```
+
 ## Логи: Victoria Logs + Vector
 
 Приложение пишет логи в JSON в stdout; DaemonSet Vector собирает их со всех подов и отправляет в Victoria Logs.

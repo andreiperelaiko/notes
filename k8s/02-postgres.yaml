@@ -14,6 +14,10 @@ spec:
   template:
     metadata:
       labels: { app: postgres }
+      annotations:                                # VictoriaMetrics опрашивает сайдкар-экспортер
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9187"
+        prometheus.io/path: "/metrics"
     spec:
       containers:
         - name: postgres
@@ -36,6 +40,28 @@ spec:
           resources:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { memory: 512Mi }
+        # Сайдкар postgres-exporter: контейнеры пода делят сеть, поэтому он ходит в БД по localhost
+        # и превращает статистику PostgreSQL (pg_stat_*) в метрики формата Prometheus на :9187.
+        - name: postgres-exporter
+          image: prometheuscommunity/postgres-exporter:v0.20.1
+          ports:
+            - name: metrics
+              containerPort: 9187
+          env:
+            - name: DATA_SOURCE_URI
+              value: "localhost:5432/notes?sslmode=disable"
+            - name: DATA_SOURCE_USER
+              valueFrom:
+                secretKeyRef: { name: notes-secret, key: POSTGRES_USER }
+            - name: DATA_SOURCE_PASS
+              valueFrom:
+                secretKeyRef: { name: notes-secret, key: POSTGRES_PASSWORD }
+          readinessProbe:
+            httpGet: { path: /metrics, port: 9187 }
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 128Mi }
   volumeClaimTemplates:                           # PVC создаётся автоматически: data-postgres-0
     - metadata:
         name: data
