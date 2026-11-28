@@ -1,10 +1,15 @@
+import asyncio
+import json
+import random
+from pathlib import Path
+
 import logging
 import os
 import socket
 import time
 
 import psycopg
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
@@ -21,7 +26,22 @@ DATABASE_URL = os.environ["DATABASE_URL"]
 # Имя контейнера, чтобы видеть, какой экземпляр ответил (пригодится для балансировки).
 INSTANCE = socket.gethostname()
 
-app = FastAPI(title="Notes")
+async def demo_behavior(request: Request):
+    """Fault injection is opt-in, only for tagged synthetic requests in a lab."""
+    if os.getenv("SLO_DEMO_ENABLED") != "true" or request.headers.get("X-SLO-Demo") != "1":
+        return
+    if not request.url.path.startswith("/api/notes"):
+        return
+    try:
+        mode = json.loads(Path("/tmp/notes-demo.json").read_text())
+    except (OSError, ValueError):
+        return
+    await asyncio.sleep(min(max(float(mode.get("delay_seconds", 0)), 0), 2))
+    if random.random() < min(max(float(mode.get("error_rate", 0)), 0), 1):
+        raise HTTPException(503, "Synthetic SLO demonstration failure")
+
+
+app = FastAPI(title="Notes", dependencies=[Depends(demo_behavior)])
 
 
 class NoteIn(BaseModel):

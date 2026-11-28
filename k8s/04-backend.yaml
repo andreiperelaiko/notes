@@ -6,7 +6,7 @@ metadata:
   namespace: notes
   labels: { app: backend }
 spec:
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels: { app: backend }
   template:
@@ -27,7 +27,7 @@ spec:
                 secretKeyRef: { name: notes-secret, key: DATABASE_URL }
       containers:
         - name: backend
-          image: notes-backend:1.2.0
+          image: notes-backend:1.3.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -35,6 +35,8 @@ spec:
             - name: metrics                         # /metrics — только внутри кластера, nginx его не проксирует
               containerPort: 9100
           env:
+            - name: SLO_DEMO_ENABLED
+              value: "true" # учебная инъекция только для запросов X-SLO-Demo: 1
             - name: PORT
               valueFrom:
                 configMapKeyRef: { name: notes-config, key: PORT }
@@ -42,7 +44,7 @@ spec:
               valueFrom:
                 configMapKeyRef: { name: notes-config, key: LOG_LEVEL }
             - name: SERVICE_VERSION               # попадает в поле service.version каждой записи лога
-              value: "1.2.0"
+              value: "1.3.0"
             - name: METRICS_PORT
               valueFrom:
                 configMapKeyRef: { name: notes-config, key: METRICS_PORT }

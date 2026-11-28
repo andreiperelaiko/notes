@@ -90,3 +90,22 @@ docker-compose.yml                db → migrate → backend → frontend
 | PUT | `/api/notes/{id}` | изменить: `{"title": "...", "content": "..."}` |
 | DELETE | `/api/notes/{id}` | удалить |
 | GET | `/api/health` | проверка, что бэкенд и БД живы |
+
+## SLI / SLO / SLA (домашнее задание №5)
+
+Развёртывание в существующий minikube: `bash k8s/slo/deploy.sh`.
+Пробер проверяет CRUD через frontend раз в 5 секунд. Метрики хранятся в VictoriaMetrics;
+правила минутной доступности вычисляет vmalert; dashboard поставляется автоматически в Grafana.
+
+```bash
+kubectl port-forward -n monitoring svc/notes-grafana 3000:3000
+# http://localhost:3000/d/notes-slo/
+```
+
+Отчёт и формулы: [k8s/slo/Отчёт.md](k8s/slo/Отчёт.md).
+Демонстрация: `bash k8s/slo/run-demo.sh` на сервере.
+
+## Записи демонстраций
+
+- [Сбор метрик в VictoriaMetrics](k8s/monitoring/screencast.mov).
+- [SLI/SLO/SLA: деградация и восстановление](k8s/slo/notes-slo-demo.mp4).

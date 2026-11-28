@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-prober
+  namespace: notes
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: notes-prober}
+  template:
+    metadata:
+      labels: {app: notes-prober}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9115"
+        prometheus.io/path: /metrics
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: prober
+          image: notes-prober:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports: [{name: metrics, containerPort: 9115}]
+          env:
+            - {name: TARGET_URL, value: "http://frontend.notes.svc.cluster.local"}
+            - {name: PROBE_INTERVAL, value: "5"}
+          readinessProbe:
+            httpGet: {path: /metrics, port: 9115}
+          resources:
+            requests: {cpu: 10m, memory: 24Mi}
+            limits: {memory: 96Mi}

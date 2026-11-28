@@ -1,0 +1,524 @@
+{
+  "timestamp": 1793390556.064546,
+  "results": {
+    "targets": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {
+              "__name__": "up",
+              "app": "backend",
+              "container": "backend",
+              "instance": "10.244.0.103:9100",
+              "job": "kubernetes-pods",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-c7w2j",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390554,
+              "1"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "up",
+              "app": "backend",
+              "container": "backend",
+              "instance": "10.244.0.104:9100",
+              "job": "kubernetes-pods",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-45bhg",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390554,
+              "1"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "up",
+              "app": "backend",
+              "container": "backend",
+              "instance": "10.244.0.105:9100",
+              "job": "kubernetes-pods",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-2x7xs",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390554,
+              "1"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "up",
+              "app": "notes-prober",
+              "container": "prober",
+              "instance": "10.244.0.95:9115",
+              "job": "kubernetes-pods",
+              "namespace": "notes",
+              "pod": "notes-prober-bd45fc6d4-wt7nw",
+              "pod_template_hash": "bd45fc6d4"
+            },
+            "value": [
+              1793390554,
+              "1"
+            ]
+          }
+        ]
+      },
+      "stats": {
+        "seriesFetched": "4",
+        "executionTimeMsec": 1
+      }
+    },
+    "availability": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {},
+            "value": [
+              1793390555,
+              "1"
+            ]
+          }
+        ]
+      },
+      "stats": {
+        "seriesFetched": "39",
+        "executionTimeMsec": 0
+      }
+    },
+    "latency": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {},
+            "value": [
+              1793390555,
+              "1"
+            ]
+          }
+        ]
+      },
+      "stats": {
+        "seriesFetched": "30",
+        "executionTimeMsec": 0
+      }
+    },
+    "writes": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {},
+            "value": [
+              1793390555,
+              "1"
+            ]
+          }
+        ]
+      },
+      "stats": {
+        "seriesFetched": "9",
+        "executionTimeMsec": 0
+      }
+    },
+    "probe": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {},
+            "value": [
+              1793390555,
+              "1"
+            ]
+          }
+        ]
+      },
+      "stats": {
+        "seriesFetched": "2",
+        "executionTimeMsec": 0
+      }
+    },
+    "good_minute": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {
+              "__name__": "notes:slo_good_minute"
+            },
+            "value": [
+              1793390555,
+              "1"
+            ]
+          }
+        ]
+      },
+      "stats": {
+        "seriesFetched": "1",
+        "executionTimeMsec": 0
+      }
+    },
+    "sla_minute": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {
+              "__name__": "notes:sla_good_minute"
+            },
+            "value": [
+              1793390555,
+              "1"
+            ]
+          }
+        ]
+      },
+      "stats": {
+        "seriesFetched": "1",
+        "executionTimeMsec": 0
+      }
+    },
+    "probe_latest": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {
+              "__name__": "notes_probe_success",
+              "app": "notes-prober",
+              "container": "prober",
+              "instance": "10.244.0.95:9115",
+              "job": "kubernetes-pods",
+              "namespace": "notes",
+              "pod": "notes-prober-bd45fc6d4-wt7nw",
+              "pod_template_hash": "bd45fc6d4"
+            },
+            "value": [
+              1793390555,
+              "1"
+            ]
+          }
+        ]
+      },
+      "stats": {
+        "seriesFetched": "1",
+        "executionTimeMsec": 0
+      }
+    },
+    "buckets": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes",
+              "instance": "10.244.0.103:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "GET",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-c7w2j",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "1300"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes",
+              "instance": "10.244.0.103:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "POST",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-c7w2j",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "40"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes/{note_id}",
+              "instance": "10.244.0.103:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "DELETE",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-c7w2j",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "43"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes/{note_id}",
+              "instance": "10.244.0.103:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "GET",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-c7w2j",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "78"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes/{note_id}",
+              "instance": "10.244.0.103:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "PUT",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-c7w2j",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "52"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes",
+              "instance": "10.244.0.104:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "GET",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-45bhg",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "1347"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes",
+              "instance": "10.244.0.104:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "POST",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-45bhg",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "37"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes/{note_id}",
+              "instance": "10.244.0.104:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "DELETE",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-45bhg",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "41"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes/{note_id}",
+              "instance": "10.244.0.104:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "GET",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-45bhg",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "85"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes/{note_id}",
+              "instance": "10.244.0.104:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "PUT",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-45bhg",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "36"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes",
+              "instance": "10.244.0.105:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "GET",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-2x7xs",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "1403"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes",
+              "instance": "10.244.0.105:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "POST",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-2x7xs",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "44"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes/{note_id}",
+              "instance": "10.244.0.105:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "DELETE",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-2x7xs",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "44"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes/{note_id}",
+              "instance": "10.244.0.105:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "GET",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-2x7xs",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "76"
+            ]
+          },
+          {
+            "metric": {
+              "__name__": "http_request_duration_seconds_bucket",
+              "app": "backend",
+              "container": "backend",
+              "handler": "/api/notes/{note_id}",
+              "instance": "10.244.0.105:9100",
+              "job": "kubernetes-pods",
+              "le": "0.5",
+              "method": "PUT",
+              "namespace": "notes",
+              "pod": "backend-6cfb85c467-2x7xs",
+              "pod_template_hash": "6cfb85c467"
+            },
+            "value": [
+              1793390556,
+              "32"
+            ]
+          }
+        ]
+      },
+      "stats": {
+        "seriesFetched": "15",
+        "executionTimeMsec": 1
+      }
+    }
+  }
+}

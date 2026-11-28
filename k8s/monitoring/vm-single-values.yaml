@@ -108,8 +108,8 @@ server:
             - source_labels: [__meta_kubernetes_pod_container_name]
               target_label: container
 
-  # Учебный кластер: храним 7 дней, диск 2 ГиБ (по умолчанию в чарте 1 месяц и 16 ГиБ)
-  retentionPeriod: 7d
+  # Учебный кластер: храним 35 дней (окно SLO — 30 дней), диск 2 ГиБ (по умолчанию в чарте 1 месяц и 16 ГиБ)
+  retentionPeriod: 35d
   persistentVolume:
     enabled: true
     size: 2Gi
