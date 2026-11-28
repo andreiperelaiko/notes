@@ -1,0 +1,120 @@
+# Читаемая копия выражений из queries.json. Каждый блок — отдельный запрос.
+# verify.py читает queries.json; vmalert использует формулы из 20-rules.yaml.
+# При изменении логики синхронизируйте соответствующие копии.
+# increase — прирост счётчика за окно; sum — сумма по выбранным рядам.
+
+# ОКНО: 5 МИНУТ
+
+# Успешность HTTP: 1 − серверные ошибки / учитываемые запросы.
+# SLO >= 99.5%; SLA >= 99%
+(1 - (sum(increase(http_requests_total{
+  namespace="notes",
+  app="backend",
+  handler=~"/api/notes.*",
+  status="5xx"
+}[5m])) or vector(0))
+/
+sum(increase(http_requests_total{
+  namespace="notes",
+  app="backend",
+  handler=~"/api/notes.*",
+  status=~"2xx|3xx|5xx"
+}[5m])))
+
+# Скорость: ответы не дольше 500 мс / все ответы API заметок.
+# SLO >= 95%; SLA >= 90%
+sum(increase(http_request_duration_seconds_bucket{
+  namespace="notes",
+  app="backend",
+  handler=~"/api/notes.*",
+  le="0.5"
+}[5m]))
+/
+sum(increase(http_request_duration_seconds_count{
+  namespace="notes",
+  app="backend",
+  handler=~"/api/notes.*"
+}[5m]))
+
+# Создание: сохранённые заметки / попытки создания с ответом 2xx или 5xx.
+# SLO >= 99%; SLA >= 98%
+sum(increase(notes_created_total{
+  namespace="notes",
+  app="backend"
+}[5m]))
+/
+sum(increase(http_requests_total{
+  namespace="notes",
+  app="backend",
+  handler="/api/notes",
+  method="POST",
+  status=~"2xx|5xx"
+}[5m]))
+
+# Пробер: 1 − неуспешные циклы / все циклы.
+# SLO >= 99%; SLA >= 98%
+(1 - sum(increase(notes_probe_failures_total{
+  namespace="notes"
+}[5m]))
+/
+sum(increase(notes_probe_cycles_total{
+  namespace="notes"
+}[5m])))
+
+# ОКНО: 30 ДНЕЙ
+
+# Успешность HTTP: 1 − серверные ошибки / учитываемые запросы.
+# SLO >= 99.5%; SLA >= 99%
+(1 - (sum(increase(http_requests_total{
+  namespace="notes",
+  app="backend",
+  handler=~"/api/notes.*",
+  status="5xx"
+}[30d])) or vector(0))
+/
+sum(increase(http_requests_total{
+  namespace="notes",
+  app="backend",
+  handler=~"/api/notes.*",
+  status=~"2xx|3xx|5xx"
+}[30d])))
+
+# Скорость: ответы не дольше 500 мс / все ответы API заметок.
+# SLO >= 95%; SLA >= 90%
+sum(increase(http_request_duration_seconds_bucket{
+  namespace="notes",
+  app="backend",
+  handler=~"/api/notes.*",
+  le="0.5"
+}[30d]))
+/
+sum(increase(http_request_duration_seconds_count{
+  namespace="notes",
+  app="backend",
+  handler=~"/api/notes.*"
+}[30d]))
+
+# Создание: сохранённые заметки / попытки создания с ответом 2xx или 5xx.
+# SLO >= 99%; SLA >= 98%
+sum(increase(notes_created_total{
+  namespace="notes",
+  app="backend"
+}[30d]))
+/
+sum(increase(http_requests_total{
+  namespace="notes",
+  app="backend",
+  handler="/api/notes",
+  method="POST",
+  status=~"2xx|5xx"
+}[30d]))
+
+# Пробер: 1 − неуспешные циклы / все циклы.
+# SLO >= 99%; SLA >= 98%
+(1 - sum(increase(notes_probe_failures_total{
+  namespace="notes"
+}[30d]))
+/
+sum(increase(notes_probe_cycles_total{
+  namespace="notes"
+}[30d])))

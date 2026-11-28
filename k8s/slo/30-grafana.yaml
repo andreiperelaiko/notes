@@ -1,129 +1,615 @@
-{
-  "apiVersion": "v1",
-  "kind": "List",
-  "items": [
+# Grafana: конфигурация, Deployment и Service.
+# dashboard.json ниже — копия отдельного файла dashboard.json; при правке обновляйте оба.
+# Источник данных и готовый дашборд Grafana.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notes-grafana
+  namespace: monitoring
+data:
+  datasource.yaml: |
+    apiVersion: 1
+    datasources:
+    - name: VictoriaMetrics
+      uid: victoriametrics
+      type: prometheus
+      access: proxy
+      url: http://vm-single-victoria-metrics-single-server:8428
+      isDefault: true
+      jsonData:
+        httpMethod: POST
+        timeInterval: 15s
+  provider.yaml: |
+    apiVersion: 1
+    providers:
+    - name: notes
+      type: file
+      options:
+        path: "/var/lib/grafana/dashboards"
+  dashboard.json: |
     {
-      "apiVersion": "v1",
-      "kind": "ConfigMap",
-      "metadata": {
-        "name": "notes-grafana",
-        "namespace": "monitoring"
+      "uid": "notes-slo",
+      "title": "Notes — SLI / SLO / SLA",
+      "tags": [
+        "notes",
+        "homework"
+      ],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "5s",
+      "time": {
+        "from": "now-20m",
+        "to": "now"
       },
-      "data": {
-        "datasource.yaml": "{\"apiVersion\": 1, \"datasources\": [{\"name\": \"VictoriaMetrics\", \"uid\": \"victoriametrics\", \"type\": \"prometheus\", \"access\": \"proxy\", \"url\": \"http://vm-single-victoria-metrics-single-server:8428\", \"isDefault\": true, \"jsonData\": {\"httpMethod\": \"POST\", \"timeInterval\": \"15s\"}}]}",
-        "provider.yaml": "{\"apiVersion\": 1, \"providers\": [{\"name\": \"notes\", \"type\": \"file\", \"options\": {\"path\": \"/var/lib/grafana/dashboards\"}}]}",
-        "dashboard.json": "{\"uid\": \"notes-slo\", \"title\": \"Notes \\u2014 SLI / SLO / SLA\", \"tags\": [\"notes\", \"homework\"], \"timezone\": \"browser\", \"schemaVersion\": 39, \"version\": 1, \"refresh\": \"5s\", \"time\": {\"from\": \"now-20m\", \"to\": \"now\"}, \"panels\": [{\"id\": 1, \"type\": \"timeseries\", \"title\": \"1. HTTP availability \\u2014 RBSLI (5m)\", \"gridPos\": {\"x\": 0, \"y\": 0, \"w\": 24, \"h\": 8}, \"datasource\": {\"type\": \"prometheus\", \"uid\": \"victoriametrics\"}, \"targets\": [{\"refId\": \"A\", \"expr\": \"(1 - (sum(increase(http_requests_total{namespace=\\\"notes\\\",app=\\\"backend\\\",handler=~\\\"/api/notes.*\\\",status=\\\"5xx\\\"}[5m])) or vector(0)) / sum(increase(http_requests_total{namespace=\\\"notes\\\",app=\\\"backend\\\",handler=~\\\"/api/notes.*\\\",status=~\\\"2xx|3xx|5xx\\\"}[5m])))\", \"legendFormat\": \"SLI\"}, {\"refId\": \"B\", \"expr\": \"vector(0.995)\", \"legendFormat\": \"SLO\"}, {\"refId\": \"C\", \"expr\": \"vector(0.99)\", \"legendFormat\": \"SLA\"}], \"fieldConfig\": {\"defaults\": {\"unit\": \"percentunit\", \"min\": 0, \"max\": 1, \"custom\": {\"lineWidth\": 2, \"fillOpacity\": 5, \"spanNulls\": false}}, \"overrides\": []}, \"options\": {\"legend\": {\"displayMode\": \"table\", \"placement\": \"bottom\", \"calcs\": [\"lastNotNull\", \"min\"]}, \"tooltip\": {\"mode\": \"multi\"}}}, {\"id\": 2, \"type\": \"timeseries\", \"title\": \"2. Responses \\u2264 500 ms \\u2014 latency SLI (5m)\", \"gridPos\": {\"x\": 0, \"y\": 8, \"w\": 24, \"h\": 8}, \"datasource\": {\"type\": \"prometheus\", \"uid\": \"victoriametrics\"}, \"targets\": [{\"refId\": \"A\", \"expr\": \"sum(increase(http_request_duration_seconds_bucket{namespace=\\\"notes\\\",app=\\\"backend\\\",handler=~\\\"/api/notes.*\\\",le=\\\"0.5\\\"}[5m])) / sum(increase(http_request_duration_seconds_count{namespace=\\\"notes\\\",app=\\\"backend\\\",handler=~\\\"/api/notes.*\\\"}[5m]))\", \"legendFormat\": \"SLI\"}, {\"refId\": \"B\", \"expr\": \"vector(0.95)\", \"legendFormat\": \"SLO\"}, {\"refId\": \"C\", \"expr\": \"vector(0.9)\", \"legendFormat\": \"SLA\"}], \"fieldConfig\": {\"defaults\": {\"unit\": \"percentunit\", \"min\": 0, \"max\": 1, \"custom\": {\"lineWidth\": 2, \"fillOpacity\": 5, \"spanNulls\": false}}, \"overrides\": []}, \"options\": {\"legend\": {\"displayMode\": \"table\", \"placement\": \"bottom\", \"calcs\": [\"lastNotNull\", \"min\"]}, \"tooltip\": {\"mode\": \"multi\"}}}, {\"id\": 3, \"type\": \"timeseries\", \"title\": \"3. Successful note creation \\u2014 business SLI (5m)\", \"gridPos\": {\"x\": 0, \"y\": 16, \"w\": 24, \"h\": 8}, \"datasource\": {\"type\": \"prometheus\", \"uid\": \"victoriametrics\"}, \"targets\": [{\"refId\": \"A\", \"expr\": \"sum(increase(notes_created_total{namespace=\\\"notes\\\",app=\\\"backend\\\"}[5m])) / sum(increase(http_requests_total{namespace=\\\"notes\\\",app=\\\"backend\\\",handler=\\\"/api/notes\\\",method=\\\"POST\\\",status=~\\\"2xx|5xx\\\"}[5m]))\", \"legendFormat\": \"SLI\"}, {\"refId\": \"B\", \"expr\": \"vector(0.99)\", \"legendFormat\": \"SLO\"}, {\"refId\": \"C\", \"expr\": \"vector(0.98)\", \"legendFormat\": \"SLA\"}], \"fieldConfig\": {\"defaults\": {\"unit\": \"percentunit\", \"min\": 0, \"max\": 1, \"custom\": {\"lineWidth\": 2, \"fillOpacity\": 5, \"spanNulls\": false}}, \"overrides\": []}, \"options\": {\"legend\": {\"displayMode\": \"table\", \"placement\": \"bottom\", \"calcs\": [\"lastNotNull\", \"min\"]}, \"tooltip\": {\"mode\": \"multi\"}}}, {\"id\": 4, \"type\": \"timeseries\", \"title\": \"4. End-to-end CRUD probe success (5m)\", \"gridPos\": {\"x\": 0, \"y\": 24, \"w\": 24, \"h\": 8}, \"datasource\": {\"type\": \"prometheus\", \"uid\": \"victoriametrics\"}, \"targets\": [{\"refId\": \"A\", \"expr\": \"(1 - sum(increase(notes_probe_failures_total{namespace=\\\"notes\\\"}[5m])) / sum(increase(notes_probe_cycles_total{namespace=\\\"notes\\\"}[5m])))\", \"legendFormat\": \"SLI\"}, {\"refId\": \"B\", \"expr\": \"vector(0.99)\", \"legendFormat\": \"SLO\"}, {\"refId\": \"C\", \"expr\": \"vector(0.98)\", \"legendFormat\": \"SLA\"}], \"fieldConfig\": {\"defaults\": {\"unit\": \"percentunit\", \"min\": 0, \"max\": 1, \"custom\": {\"lineWidth\": 2, \"fillOpacity\": 5, \"spanNulls\": false}}, \"overrides\": []}, \"options\": {\"legend\": {\"displayMode\": \"table\", \"placement\": \"bottom\", \"calcs\": [\"lastNotNull\", \"min\"]}, \"tooltip\": {\"mode\": \"multi\"}}}, {\"id\": 5, \"type\": \"timeseries\", \"title\": \"5. Minute verdict: all SLO / SLA conditions (1 = good)\", \"gridPos\": {\"x\": 0, \"y\": 32, \"w\": 24, \"h\": 8}, \"datasource\": {\"type\": \"prometheus\", \"uid\": \"victoriametrics\"}, \"targets\": [{\"refId\": \"A\", \"expr\": \"notes:slo_good_minute\", \"legendFormat\": \"SLO good minute\"}, {\"refId\": \"B\", \"expr\": \"notes:sla_good_minute\", \"legendFormat\": \"SLA good minute\"}], \"fieldConfig\": {\"defaults\": {\"unit\": \"percentunit\", \"min\": 0, \"max\": 1, \"custom\": {\"lineWidth\": 2, \"fillOpacity\": 5, \"spanNulls\": false}}, \"overrides\": []}, \"options\": {\"legend\": {\"displayMode\": \"table\", \"placement\": \"bottom\", \"calcs\": [\"lastNotNull\", \"min\"]}, \"tooltip\": {\"mode\": \"multi\"}}}, {\"id\": 6, \"type\": \"timeseries\", \"title\": \"6. Time-based availability \\u2014 observed portion of 30 days\", \"gridPos\": {\"x\": 0, \"y\": 40, \"w\": 24, \"h\": 8}, \"datasource\": {\"type\": \"prometheus\", \"uid\": \"victoriametrics\"}, \"targets\": [{\"refId\": \"A\", \"expr\": \"avg_over_time(notes:slo_good_minute[30d])\", \"legendFormat\": \"TBSLO\"}, {\"refId\": \"B\", \"expr\": \"avg_over_time(notes:sla_good_minute[30d])\", \"legendFormat\": \"TB SLA\"}, {\"refId\": \"C\", \"expr\": \"vector(0.99)\", \"legendFormat\": \"SLO target\"}, {\"refId\": \"D\", \"expr\": \"vector(0.98)\", \"legendFormat\": \"SLA target\"}], \"fieldConfig\": {\"defaults\": {\"unit\": \"percentunit\", \"min\": 0, \"max\": 1, \"custom\": {\"lineWidth\": 2, \"fillOpacity\": 5, \"spanNulls\": false}}, \"overrides\": []}, \"options\": {\"legend\": {\"displayMode\": \"table\", \"placement\": \"bottom\", \"calcs\": [\"lastNotNull\", \"min\"]}, \"tooltip\": {\"mode\": \"multi\"}}}, {\"id\": 7, \"type\": \"timeseries\", \"title\": \"7. Synthetic probe: latest cycle and duration\", \"gridPos\": {\"x\": 0, \"y\": 48, \"w\": 24, \"h\": 8}, \"datasource\": {\"type\": \"prometheus\", \"uid\": \"victoriametrics\"}, \"targets\": [{\"refId\": \"A\", \"expr\": \"notes_probe_success{namespace=\\\"notes\\\"}\", \"legendFormat\": \"CRUD success\"}, {\"refId\": \"B\", \"expr\": \"notes_probe_duration_seconds{namespace=\\\"notes\\\"}\", \"legendFormat\": \"Duration seconds\"}], \"fieldConfig\": {\"defaults\": {\"unit\": \"short\", \"min\": 0, \"max\": null, \"custom\": {\"lineWidth\": 2, \"fillOpacity\": 5, \"spanNulls\": false}}, \"overrides\": []}, \"options\": {\"legend\": {\"displayMode\": \"table\", \"placement\": \"bottom\", \"calcs\": [\"lastNotNull\", \"min\"]}, \"tooltip\": {\"mode\": \"multi\"}}}, {\"id\": 8, \"type\": \"timeseries\", \"title\": \"8. Application business counters (all three backend replicas)\", \"gridPos\": {\"x\": 0, \"y\": 56, \"w\": 24, \"h\": 8}, \"datasource\": {\"type\": \"prometheus\", \"uid\": \"victoriametrics\"}, \"targets\": [{\"refId\": \"A\", \"expr\": \"sum(notes_created_total{namespace=\\\"notes\\\",app=\\\"backend\\\"})\", \"legendFormat\": \"Created\"}, {\"refId\": \"B\", \"expr\": \"sum(notes_updated_total{namespace=\\\"notes\\\",app=\\\"backend\\\"})\", \"legendFormat\": \"Updated\"}, {\"refId\": \"C\", \"expr\": \"sum(notes_deleted_total{namespace=\\\"notes\\\",app=\\\"backend\\\"})\", \"legendFormat\": \"Deleted\"}], \"fieldConfig\": {\"defaults\": {\"unit\": \"short\", \"min\": 0, \"max\": null, \"custom\": {\"lineWidth\": 2, \"fillOpacity\": 5, \"spanNulls\": false}}, \"overrides\": []}, \"options\": {\"legend\": {\"displayMode\": \"table\", \"placement\": \"bottom\", \"calcs\": [\"lastNotNull\", \"min\"]}, \"tooltip\": {\"mode\": \"multi\"}}}, {\"id\": 9, \"type\": \"stat\", \"title\": \"Observation coverage: recorded minutes (full 30d = 43,200)\", \"gridPos\": {\"x\": 0, \"y\": 64, \"w\": 24, \"h\": 4}, \"datasource\": {\"type\": \"prometheus\", \"uid\": \"victoriametrics\"}, \"targets\": [{\"refId\": \"A\", \"expr\": \"count_over_time(notes:slo_good_minute[30d])\", \"legendFormat\": \"Recorded minutes\", \"instant\": true}], \"fieldConfig\": {\"defaults\": {\"unit\": \"short\"}, \"overrides\": []}, \"options\": {\"reduceOptions\": {\"calcs\": [\"lastNotNull\"], \"fields\": \"\", \"values\": false}, \"orientation\": \"auto\", \"textMode\": \"value_and_name\"}}], \"description\": \"Real metrics from VictoriaMetrics. 5m panels illustrate degradation; contractual window is rolling 30d. Missing traffic is undefined; missing minute SLI is bad. Initial partial history is not a completed monthly SLA. Faults only affect synthetic tagged requests.\"}"
-      }
-    },
-    {
-      "apiVersion": "apps/v1",
-      "kind": "Deployment",
-      "metadata": {
-        "name": "notes-grafana",
-        "namespace": "monitoring"
-      },
-      "spec": {
-        "replicas": 1,
-        "selector": {
-          "matchLabels": {
-            "app": "notes-grafana"
+      "panels": [
+        {
+          "id": 1,
+          "type": "timeseries",
+          "title": "1. HTTP availability — RBSLI (5m)",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(1 - (sum(increase(http_requests_total{namespace=\"notes\",app=\"backend\",handler=~\"/api/notes.*\",status=\"5xx\"}[5m])) or vector(0)) / sum(increase(http_requests_total{namespace=\"notes\",app=\"backend\",handler=~\"/api/notes.*\",status=~\"2xx|3xx|5xx\"}[5m])))",
+              "legendFormat": "SLI"
+            },
+            {
+              "refId": "B",
+              "expr": "vector(0.995)",
+              "legendFormat": "SLO"
+            },
+            {
+              "refId": "C",
+              "expr": "vector(0.99)",
+              "legendFormat": "SLA"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 5,
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "min"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
           }
         },
-        "template": {
-          "metadata": {
-            "labels": {
-              "app": "notes-grafana"
-            }
+        {
+          "id": 2,
+          "type": "timeseries",
+          "title": "2. Responses ≤ 500 ms — latency SLI (5m)",
+          "gridPos": {
+            "x": 0,
+            "y": 8,
+            "w": 24,
+            "h": 8
           },
-          "spec": {
-            "automountServiceAccountToken": false,
-            "containers": [
-              {
-                "name": "grafana",
-                "image": "grafana/grafana:11.6.0",
-                "ports": [
-                  {
-                    "containerPort": 3000
-                  }
-                ],
-                "env": [
-                  {
-                    "name": "GF_AUTH_ANONYMOUS_ENABLED",
-                    "value": "true"
-                  },
-                  {
-                    "name": "GF_AUTH_ANONYMOUS_ORG_ROLE",
-                    "value": "Viewer"
-                  },
-                  {
-                    "name": "GF_USERS_ALLOW_SIGN_UP",
-                    "value": "false"
-                  }
-                ],
-                "volumeMounts": [
-                  {
-                    "name": "config",
-                    "mountPath": "/etc/grafana/provisioning/datasources/datasource.yaml",
-                    "subPath": "datasource.yaml"
-                  },
-                  {
-                    "name": "config",
-                    "mountPath": "/etc/grafana/provisioning/dashboards/provider.yaml",
-                    "subPath": "provider.yaml"
-                  },
-                  {
-                    "name": "config",
-                    "mountPath": "/var/lib/grafana/dashboards/dashboard.json",
-                    "subPath": "dashboard.json"
-                  }
-                ],
-                "readinessProbe": {
-                  "httpGet": {
-                    "path": "/api/health",
-                    "port": 3000
-                  }
-                },
-                "resources": {
-                  "requests": {
-                    "cpu": "50m",
-                    "memory": "128Mi"
-                  },
-                  "limits": {
-                    "memory": "384Mi"
-                  }
-                }
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(increase(http_request_duration_seconds_bucket{namespace=\"notes\",app=\"backend\",handler=~\"/api/notes.*\",le=\"0.5\"}[5m])) / sum(increase(http_request_duration_seconds_count{namespace=\"notes\",app=\"backend\",handler=~\"/api/notes.*\"}[5m]))",
+              "legendFormat": "SLI"
+            },
+            {
+              "refId": "B",
+              "expr": "vector(0.95)",
+              "legendFormat": "SLO"
+            },
+            {
+              "refId": "C",
+              "expr": "vector(0.9)",
+              "legendFormat": "SLA"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 5,
+                "spanNulls": false
               }
-            ],
-            "volumes": [
-              {
-                "name": "config",
-                "configMap": {
-                  "name": "notes-grafana"
-                }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "min"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 3,
+          "type": "timeseries",
+          "title": "3. Successful note creation — business SLI (5m)",
+          "gridPos": {
+            "x": 0,
+            "y": 16,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(increase(notes_created_total{namespace=\"notes\",app=\"backend\"}[5m])) / sum(increase(http_requests_total{namespace=\"notes\",app=\"backend\",handler=\"/api/notes\",method=\"POST\",status=~\"2xx|5xx\"}[5m]))",
+              "legendFormat": "SLI"
+            },
+            {
+              "refId": "B",
+              "expr": "vector(0.99)",
+              "legendFormat": "SLO"
+            },
+            {
+              "refId": "C",
+              "expr": "vector(0.98)",
+              "legendFormat": "SLA"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 5,
+                "spanNulls": false
               }
-            ]
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "min"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 4,
+          "type": "timeseries",
+          "title": "4. End-to-end CRUD probe success (5m)",
+          "gridPos": {
+            "x": 0,
+            "y": 24,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(1 - sum(increase(notes_probe_failures_total{namespace=\"notes\"}[5m])) / sum(increase(notes_probe_cycles_total{namespace=\"notes\"}[5m])))",
+              "legendFormat": "SLI"
+            },
+            {
+              "refId": "B",
+              "expr": "vector(0.99)",
+              "legendFormat": "SLO"
+            },
+            {
+              "refId": "C",
+              "expr": "vector(0.98)",
+              "legendFormat": "SLA"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 5,
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "min"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "5. Minute verdict: all SLO / SLA conditions (1 = good)",
+          "gridPos": {
+            "x": 0,
+            "y": 32,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "notes:slo_good_minute",
+              "legendFormat": "SLO good minute"
+            },
+            {
+              "refId": "B",
+              "expr": "notes:sla_good_minute",
+              "legendFormat": "SLA good minute"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 5,
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "min"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "6. Time-based availability — observed portion of 30 days",
+          "gridPos": {
+            "x": 0,
+            "y": 40,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "avg_over_time(notes:slo_good_minute[30d])",
+              "legendFormat": "TBSLO"
+            },
+            {
+              "refId": "B",
+              "expr": "avg_over_time(notes:sla_good_minute[30d])",
+              "legendFormat": "TB SLA"
+            },
+            {
+              "refId": "C",
+              "expr": "vector(0.99)",
+              "legendFormat": "SLO target"
+            },
+            {
+              "refId": "D",
+              "expr": "vector(0.98)",
+              "legendFormat": "SLA target"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 5,
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "min"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "7. Synthetic probe: latest cycle and duration",
+          "gridPos": {
+            "x": 0,
+            "y": 48,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "notes_probe_success{namespace=\"notes\"}",
+              "legendFormat": "CRUD success"
+            },
+            {
+              "refId": "B",
+              "expr": "notes_probe_duration_seconds{namespace=\"notes\"}",
+              "legendFormat": "Duration seconds"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "max": null,
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 5,
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "min"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 8,
+          "type": "timeseries",
+          "title": "8. Application business counters (all three backend replicas)",
+          "gridPos": {
+            "x": 0,
+            "y": 56,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(notes_created_total{namespace=\"notes\",app=\"backend\"})",
+              "legendFormat": "Created"
+            },
+            {
+              "refId": "B",
+              "expr": "sum(notes_updated_total{namespace=\"notes\",app=\"backend\"})",
+              "legendFormat": "Updated"
+            },
+            {
+              "refId": "C",
+              "expr": "sum(notes_deleted_total{namespace=\"notes\",app=\"backend\"})",
+              "legendFormat": "Deleted"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "max": null,
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 5,
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "min"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 9,
+          "type": "stat",
+          "title": "Observation coverage: recorded minutes (full 30d = 43,200)",
+          "gridPos": {
+            "x": 0,
+            "y": 64,
+            "w": 24,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "count_over_time(notes:slo_good_minute[30d])",
+              "legendFormat": "Recorded minutes",
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "orientation": "auto",
+            "textMode": "value_and_name"
           }
         }
-      }
-    },
-    {
-      "apiVersion": "v1",
-      "kind": "Service",
-      "metadata": {
-        "name": "notes-grafana",
-        "namespace": "monitoring"
-      },
-      "spec": {
-        "selector": {
-          "app": "notes-grafana"
-        },
-        "ports": [
-          {
-            "port": 3000,
-            "targetPort": 3000
-          }
-        ]
-      }
+      ],
+      "description": "Real metrics from VictoriaMetrics. 5m panels illustrate degradation; contractual window is rolling 30d. Missing traffic is undefined; missing minute SLI is bad. Initial partial history is not a completed monthly SLA. Faults only affect synthetic tagged requests."
     }
-  ]
-}
+# Веб-интерфейс Grafana; метрики хранятся в VictoriaMetrics.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-grafana
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notes-grafana
+  template:
+    metadata:
+      labels:
+        app: notes-grafana
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: grafana
+        image: grafana/grafana:11.6.0
+        ports:
+        - containerPort: 3000
+        env:
+        - name: GF_AUTH_ANONYMOUS_ENABLED
+          value: 'true'
+        - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+          value: Viewer
+        - name: GF_USERS_ALLOW_SIGN_UP
+          value: 'false'
+        volumeMounts:
+        - name: config
+          mountPath: "/etc/grafana/provisioning/datasources/datasource.yaml"
+          subPath: datasource.yaml
+        - name: config
+          mountPath: "/etc/grafana/provisioning/dashboards/provider.yaml"
+          subPath: provider.yaml
+        - name: config
+          mountPath: "/var/lib/grafana/dashboards/dashboard.json"
+          subPath: dashboard.json
+        readinessProbe:
+          httpGet:
+            path: "/api/health"
+            port: 3000
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 384Mi
+      volumes:
+      - name: config
+        configMap:
+          name: notes-grafana
+# Внутрикластерный адрес Grafana для port-forward.
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-grafana
+  namespace: monitoring
+spec:
+  selector:
+    app: notes-grafana
+  ports:
+  - port: 3000
+    targetPort: 3000
