@@ -1,0 +1,87 @@
+# Учебная БД изолирована от предыдущих домашних заданий.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: notes-db
+  namespace: notes-gateway
+type: Opaque
+stringData:
+  POSTGRES_DB: notes
+  POSTGRES_USER: notes
+  POSTGRES_PASSWORD: gateway-lab-password
+  DATABASE_URL: postgresql://notes:gateway-lab-password@postgres:5432/notes
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: notes-gateway
+spec:
+  type: ClusterIP
+  selector:
+    app: notes-gateway-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: notes-gateway
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notes-gateway-postgres
+  template:
+    metadata:
+      labels:
+        app: notes-gateway-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          envFrom:
+            - secretRef:
+                name: notes-db
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec:
+              command: [sh, -c, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: notes-migrate
+  namespace: notes-gateway
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: notes-gateway-backend:v1
+          imagePullPolicy: Never
+          command: [python, migrate.py]
+          envFrom:
+            - secretRef:
+                name: notes-db

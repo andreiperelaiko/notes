@@ -6,3 +6,11 @@ __pycache__/
 *.zip
 .claude/
 dist/
+
+# Отчёты и результаты сдачи распространяются отдельно от исходников.
+**/Отчёт.md
+**/screenshots/
+**/evidence/
+/k8s/gateway/results/
+*.mov
+*.mp4

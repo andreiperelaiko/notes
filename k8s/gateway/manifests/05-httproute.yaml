@@ -1,0 +1,21 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: notes-split
+  namespace: notes-gateway
+spec:
+  parentRefs:
+    - name: notes-gateway
+      sectionName: http
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: notes-v1
+          port: 8000
+          weight: 90
+        - name: notes-v2
+          port: 8000
+          weight: 10

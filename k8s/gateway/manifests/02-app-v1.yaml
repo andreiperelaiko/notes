@@ -1,0 +1,61 @@
+# Версия различима по телу /api/version и заголовку X-App-Version.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-v1
+  namespace: notes-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notes-gateway
+      version: v1
+  template:
+    metadata:
+      labels:
+        app: notes-gateway
+        version: v1
+    spec:
+      initContainers:
+        - name: wait-for-schema
+          image: postgres:16-alpine
+          command: [sh, -c, 'until psql "$DATABASE_URL" -c "SELECT 1 FROM notes LIMIT 1" >/dev/null 2>&1; do sleep 2; done']
+          envFrom:
+            - secretRef:
+                name: notes-db
+      containers:
+        - name: backend
+          image: notes-gateway-backend:v1
+          imagePullPolicy: Never
+          envFrom:
+            - secretRef:
+                name: notes-db
+          ports:
+            - name: http
+              containerPort: 8000
+            - name: metrics
+              containerPort: 9100
+          readinessProbe:
+            httpGet: {path: /api/health, port: http}
+            periodSeconds: 3
+          livenessProbe:
+            tcpSocket: {port: http}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-v1
+  namespace: notes-gateway
+spec:
+  type: ClusterIP
+  selector:
+    app: notes-gateway
+    version: v1
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

@@ -1,0 +1,41 @@
+# GatewayClass — кластерный объект, связывающий Gateway с контроллером Envoy.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: notes-envoy
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+---
+# В minikube используем ClusterIP и port-forward к Envoy.
+# Облачный LoadBalancer и постоянно работающий minikube tunnel не требуются.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: notes-proxy
+  namespace: notes-gateway
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: ClusterIP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: notes-gateway
+  namespace: notes-gateway
+spec:
+  gatewayClassName: notes-envoy
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: notes-proxy
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same

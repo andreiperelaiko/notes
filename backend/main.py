@@ -25,6 +25,7 @@ log = logging.getLogger("notes")
 DATABASE_URL = os.environ["DATABASE_URL"]
 # Имя контейнера, чтобы видеть, какой экземпляр ответил (пригодится для балансировки).
 INSTANCE = socket.gethostname()
+APP_VERSION = os.getenv("APP_VERSION", "v1")
 
 async def demo_behavior(request: Request):
     """Fault injection is opt-in, only for tagged synthetic requests in a lab."""
@@ -71,6 +72,7 @@ async def access_log(request: Request, call_next):
         log.exception("unhandled error", extra={"fields": {"method": request.method, "path": request.url.path}})
         response = JSONResponse({"detail": "Internal server error"}, status_code=500)
     response.headers["X-Instance"] = INSTANCE
+    response.headers["X-App-Version"] = APP_VERSION
 
     status = response.status_code
     level = logging.ERROR if status >= 500 else logging.WARNING if status >= 400 else logging.INFO
@@ -92,7 +94,7 @@ async def access_log(request: Request, call_next):
 def health():
     with db() as conn:
         conn.execute("SELECT 1")
-    return {"status": "ok", "instance": INSTANCE}
+    return {"status": "ok", "instance": INSTANCE, "version": APP_VERSION}
 
 
 @app.get("/api/notes")
@@ -149,3 +151,12 @@ def delete_note(note_id: int):
         raise HTTPException(404, "Note not found")
     NOTES_DELETED.inc()
     log.info("note deleted", extra={"fields": {"note_id": note_id}})
+
+
+@app.get("/api/version")
+def version():
+    return {
+        "version": APP_VERSION,
+        "instance": INSTANCE,
+        "message": "Notes: canary release" if APP_VERSION == "v2" else "Notes: stable release",
+    }
